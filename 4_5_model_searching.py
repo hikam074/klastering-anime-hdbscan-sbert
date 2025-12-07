@@ -13,7 +13,7 @@ warnings.filterwarnings("ignore")
 
 # 1. Load Data
 print("Loading embeddings...")
-with open('data/hasil/sbert_embeddings.pkl', 'rb') as f:
+with open('data/embedding/sbert_embeddings.pkl', 'rb') as f:
     data = pickle.load(f)
 embeddings = data['embeddings']
 
@@ -57,9 +57,11 @@ for params in combinations:
         min_cluster_size=params['hdbscan_min_cluster'],
         min_samples=params['hdbscan_min_samples'],
         metric='euclidean',
-        cluster_selection_method='eom'
+        cluster_selection_method='eom',
+        gen_min_span_tree=True
     )
     labels = clusterer.fit_predict(reduced_data)
+    
     
     # Hitung Score
     # Silhouette Score (Hanya data terklaster)
@@ -68,7 +70,10 @@ for params in combinations:
         sil_score = silhouette_score(reduced_data[clustered_mask], labels[clustered_mask])
     else:
         sil_score = 0
-        
+    
+    # DBCV Score (Density Based Clustering Validation)
+    dbcv_score = clusterer.relative_validity_
+
     noise_ratio = list(labels).count(-1) / len(labels)
     
     # Simpan hasil
@@ -78,6 +83,7 @@ for params in combinations:
         'min_cluster': params['hdbscan_min_cluster'],
         'min_samples': params['hdbscan_min_samples'],
         'silhouette': sil_score,
+        'dbcv_score' : dbcv_score,
         'noise_ratio': noise_ratio,
         'n_clusters': len(set(labels)) - 1
     }
@@ -92,4 +98,4 @@ print("\n=== TOP 5 KONFIGURASI TERTINGGI ===")
 print(top_results)
 
 # Simpan log ke CSV
-results_df.to_csv('data/embedding/grid_search_results.csv', index=False)
+results_df.to_csv('data/hasil/grid_search_results.csv', index=False)
